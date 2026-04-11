@@ -453,9 +453,15 @@ input[type="date"].input-field {
   color-scheme: dark;
 }
 
-input[type="number"].input-field { -moz-appearance: textfield; }
+input[type="number"].input-field { 
+  appearance: textfield;
+  -moz-appearance: textfield; 
+}
 input[type="number"].input-field::-webkit-inner-spin-button,
-input[type="number"].input-field::-webkit-outer-spin-button { -webkit-appearance: none; }
+input[type="number"].input-field::-webkit-outer-spin-button { 
+  appearance: none;
+  -webkit-appearance: none; 
+}
 
 /* ─── Custom Select ─────────────────────────── */
 
