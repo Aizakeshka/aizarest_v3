@@ -35,7 +35,7 @@ export default function Navbar() {
           <span className="navbar-logo-rest">Rest</span>
         </Link>
 
-        <div className="desktop-nav">
+        <div className="desktop-nav" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
           <NavLink to="/restaurants" className={navLinkClass}>Рестораны</NavLink>
           {user && (
             <>

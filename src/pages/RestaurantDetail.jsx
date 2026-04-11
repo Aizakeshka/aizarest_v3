@@ -195,14 +195,10 @@ export default function RestaurantDetail() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                   <div className="input-group">
                     <label className="input-label">Дата</label>
-                    <div style={{ position: 'relative' }}>
-                      <input type="date" className={`input-field ${errors.date ? 'error' : ''}`}
-                        min={today} value={form.date}
-                        onChange={e => setForm(p => ({ ...p, date: e.target.value }))}
-                        style={{ paddingLeft: 38 }}
-                      />
-                      <Icon name="calendar" size={16} style={{ position: 'absolute', left: 12, top: 13, color: 'var(--gray)', pointerEvents: 'none' }} />
-                    </div>
+                    <input type="date" className={`input-field ${errors.date ? 'error' : ''}`}
+                      min={today} value={form.date}
+                      onChange={e => setForm(p => ({ ...p, date: e.target.value }))}
+                    />
                     {errors.date && <p className="input-error">{errors.date}</p>}
                   </div>
 
