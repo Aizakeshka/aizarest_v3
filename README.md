@@ -1,137 +1,132 @@
-# 🍽 AizaRest — Платформа бронирования ресторанов Кыргызстана
+# AizaRest
 
-## 🚀 Быстрый старт
+A restaurant booking platform for Kyrgyzstan. Browse restaurants in Bishkek, Osh, and across the country, book tables online, and manage reservations — all without a backend.
 
-### Установка и запуск
+Live demo: [https://aizarest.vercel.app](https://aizarest.vercel.app)
+
+---
+
+## Tech Stack
+
+| Layer         | Technology                          |
+|---------------|-------------------------------------|
+| Framework     | React 18 + Vite                     |
+| Routing       | React Router v6                     |
+| State         | Context API + React Hooks           |
+| Charts        | Recharts                            |
+| Persistence   | localStorage (no backend)           |
+| Styling       | Vanilla CSS (CSS custom properties) |
+
+---
+
+## Features
+
+- Browse and search restaurants with filters (cuisine, price, rating)
+- Paginated restaurant listing (6 per page)
+- Restaurant detail with menu, gallery, and info tabs
+- Inline booking form — date, time, guests, and phone
+- User dashboard with booking history, status filters, and cancellation
+- Favorites system — heart toggle persists across sessions
+- Dark / light theme toggle — persists across sessions
+- Admin panel with overview stats, charts, bookings management, and user role control
+- Protected routes — user-only and admin-only access enforced client-side
+- Toast notifications on every CRUD action
+- Confirm modal before every delete
+
+---
+
+## Demo Accounts
+
+| Role          | Email                  | Password  |
+|---------------|------------------------|-----------|
+| User          | user@aizarest.kg       | user123   |
+| Administrator | admin@aizarest.kg      | admin123  |
+
+---
+
+## Local Setup
 
 ```bash
-# Установите зависимости
 npm install
-
-# Запустите в режиме разработки
 npm run dev
-
-# Сборка для продакшена
-npm run build
 ```
 
-Откройте: http://localhost:5173
+The app runs at `http://localhost:5173` by default.
 
 ---
 
-## 🔐 Демо аккаунты
-
-| Роль | Email | Пароль |
-|------|-------|--------|
-| **Администратор** | admin@aizarest.kg | admin123 |
-| **Пользователь** | user@aizarest.kg | user123 |
-
----
-
-## 📄 Страницы (10 штук)
-
-| Маршрут | Страница |
-|---------|----------|
-| `/` | Главная |
-| `/restaurants` | Список ресторанов |
-| `/restaurants/:id` | Детали ресторана |
-| `/login` | Вход |
-| `/register` | Регистрация |
-| `/dashboard` | Личный кабинет (брони) |
-| `/profile` | Профиль |
-| `/admin` | Панель администратора |
-| `/restaurants/create` | Создание ресторана |
-| `/restaurants/:id/edit` | Редактирование |
-| `/bookings/create` | Новое бронирование |
-| `/bookings/:id/edit` | Редактирование брони |
-| `*` | 404 |
-
----
-
-## ⚙️ Технологии
-
-- **React 18** + функциональные компоненты
-- **React Router v6** — маршрутизация (базовые, динамические, защищённые)
-- **React Hooks** — useState, useEffect, useCallback, useMemo, useContext
-- **Context API** — AuthContext + AppContext (управление состоянием)
-- **Recharts** — графики и статистика
-- **Vite** — сборщик
-- **LocalStorage** — хранение сессии авторизации
-
----
-
-## ✅ Реализовано
-
-- [x] 10+ страниц
-- [x] Маршрутизация: базовые, динамические (`/:id`), защищённые
-- [x] Авторизация: вход, регистрация, logout, роли (admin/user)
-- [x] CRUD: рестораны и бронирования
-- [x] Формы с валидацией и сообщениями об ошибках
-- [x] Поиск + фильтрация + сортировка
-- [x] Admin Panel: статистика, таблицы, графики
-- [x] Состояния: загрузка, пустые данные, ошибки, успех
-- [x] Toast-уведомления
-- [x] Подтверждение удаления
-- [x] Адаптивный дизайн (мобильный)
-- [x] Кыргызстанские адреса, номера (+996), валюта (сом)
-- [x] Единая фиксированная цена на блюда по каждому ресторану
-
----
-
-## 🏗 Структура проекта
+## Project Structure
 
 ```
 src/
 ├── components/
-│   ├── Navbar.jsx
-│   ├── Footer.jsx
-│   ├── RestaurantCard.jsx
+│   ├── layout/
+│   │   ├── Navbar.jsx
+│   │   └── Footer.jsx
+│   ├── ui/
+│   │   ├── EmptyState.jsx
+│   │   ├── LoadingSpinner.jsx
+│   │   ├── Modal.jsx
+│   │   ├── StarRating.jsx
+│   │   └── Toast.jsx
 │   ├── ProtectedRoute.jsx
-│   └── UI.jsx
-├── pages/
-│   ├── Home.jsx
-│   ├── Restaurants.jsx
-│   ├── RestaurantDetail.jsx
-│   ├── RestaurantForm.jsx   (создание + редактирование)
-│   ├── BookingForm.jsx      (создание + редактирование)
-│   ├── Login.jsx
-│   ├── Register.jsx
-│   ├── Dashboard.jsx
-│   ├── AdminPanel.jsx
-│   ├── Profile.jsx
-│   └── NotFound.jsx
+│   └── RestaurantCard.jsx
 ├── context/
+│   ├── AppContext.jsx
 │   ├── AuthContext.jsx
-│   └── AppContext.jsx
+│   └── ThemeContext.jsx
+├── hooks/
+│   ├── useFavorites.js
+│   └── usePagination.js
+├── pages/
+│   ├── AdminPanel.jsx
+│   ├── BookingForm.jsx
+│   ├── Dashboard.jsx
+│   ├── Favorites.jsx
+│   ├── Home.jsx
+│   ├── Login.jsx
+│   ├── NotFound.jsx
+│   ├── Profile.jsx
+│   ├── Register.jsx
+│   ├── RestaurantDetail.jsx
+│   ├── RestaurantForm.jsx
+│   └── Restaurants.jsx
 ├── utils/
 │   └── data.js
 ├── App.jsx
-├── main.jsx
-└── index.css
+├── index.css
+└── main.jsx
 ```
 
 ---
 
-## 🌐 Публикация (Vercel/Netlify)
+## Deploy
+
+### Vercel
+
+```bash
+npm run build
+npx vercel --prod
+```
+
+Or connect your GitHub repository in the Vercel dashboard. Vite projects are auto-detected; set the output directory to `dist`.
+
+### Netlify
 
 ```bash
 npm run build
 ```
 
-Загрузите папку `dist/` на Vercel или Netlify.  
-**Важно:** добавьте редирект `/* → /index.html` для корректной работы маршрутов.
+Upload the `dist/` folder via the Netlify dashboard, or use the included `netlify.toml` for automatic deployments from GitHub.
 
-### netlify.toml
 ```toml
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+[build]
+  command = "npm run build"
+  publish = "dist"
 ```
 
-### vercel.json
-```json
-{
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
-}
+Add a `_redirects` file in `public/` for SPA routing:
+
+```
+/*  /index.html  200
 ```

@@ -3,13 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
 
-// Clear stale localStorage data on app version change
-const APP_VERSION = 'v3';
+const APP_VERSION = 'v1.0.0';
 if (localStorage.getItem('aizarest_version') !== APP_VERSION) {
-  const keysToKeep = ['aizarest_user', 'aizarest_registered_users'];
-  Object.keys(localStorage)
-    .filter(k => !keysToKeep.includes(k))
-    .forEach(k => localStorage.removeItem(k));
+  // Only clear cached data — preserve auth so returning users stay logged in
+  ['aizarest_restaurants', 'aizarest_bookings'].forEach(k => localStorage.removeItem(k));
   localStorage.setItem('aizarest_version', APP_VERSION);
 }
 

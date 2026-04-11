@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
-import { ConfirmModal, EmptyState } from '../components/UI';
+import ConfirmModal from '../components/ui/Modal';
+import EmptyState from '../components/ui/EmptyState';
+import Select from '../components/ui/Select';
+import Icon from '../components/ui/Icon';
+import { usePagination } from '../hooks/usePagination';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 
 const STATUS_LABELS = { confirmed: 'Подтверждено', pending: 'Ожидает', cancelled: 'Отменено', completed: 'Завершено' };
 const STATUS_BADGE = { confirmed: 'badge-green', pending: 'badge-gold', cancelled: 'badge-red', completed: 'badge-gray' };
-const ROLE_LABELS = { admin: 'Администратор', user: 'Пользователь' };
 
 const TABS = ['Обзор', 'Рестораны', 'Бронирования', 'Пользователи'];
 
@@ -48,93 +51,97 @@ export default function AdminPanel() {
     return matchSearch && matchRole;
   });
 
+  const {
+    page: bookPage, setPage: setBookPage, totalPages: bookTotalPages,
+    paginated: paginatedBookings, hasPrev: bookHasPrev, hasNext: bookHasNext,
+    nextPage: bookNextPage, prevPage: bookPrevPage,
+  } = usePagination(filteredBookings, 10);
+
+  useEffect(() => { setBookPage(1); }, [bookSearch, bookStatus, setBookPage]);
+
   const handleDeleteRest = () => { deleteRestaurant(deleteRestId); setDeleteRestId(null); showToast('Ресторан удалён'); };
   const handleDeleteBook = () => { deleteBooking(deleteBookId); setDeleteBookId(null); showToast('Бронирование удалено'); };
   const handleDeleteUser = () => { deleteUser(deleteUserId); setDeleteUserId(null); showToast('Пользователь удалён'); };
-
   const handleStatusChange = (id, status) => { updateBooking(id, { status }); showToast('Статус обновлён'); };
   const handleRoleChange = (id, role) => { updateUserRole(id, role); showToast('Роль обновлена'); };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--cream)' }}>
-      {/* Header */}
-      <div style={{ background: 'var(--black)', padding: '40px 0 0' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+      <div className="page-header" style={{ paddingBottom: 0 }}>
         <div className="container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <p style={{ fontSize: 12, letterSpacing: 2, color: 'var(--gold)', textTransform: 'uppercase', marginBottom: 8 }}>Панель управления</p>
-              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.8rem, 4vw, 2.8rem)', fontWeight: 300, color: 'white' }}>Admin Panel</h1>
+              <p className="page-header-label">Панель управления</p>
+              <h1 className="page-header-title">Admin Panel</h1>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
               <Link to="/restaurants/create" className="btn btn-gold" style={{ fontSize: 12 }}>+ Добавить ресторан</Link>
               <Link to="/bookings/create" className="btn btn-outline" style={{ fontSize: 12 }}>+ Новая бронь</Link>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 0 }}>
+          <div className="tab-bar">
             {TABS.map(t => (
-              <button key={t} onClick={() => setTab(t)} style={{
-                padding: '12px 24px', fontSize: 13, fontWeight: 500, background: 'none',
-                border: 'none', cursor: 'pointer', letterSpacing: 0.5,
-                color: tab === t ? 'var(--gold)' : 'rgba(255,255,255,0.5)',
-                borderBottom: tab === t ? '2px solid var(--gold)' : '2px solid transparent',
-                transition: 'var(--transition)', marginBottom: -1,
-              }}>{t}</button>
+              <button key={t} onClick={() => setTab(t)} className={`tab-btn ${tab === t ? 'active' : ''}`}>
+                {t}
+              </button>
             ))}
           </div>
         </div>
       </div>
 
       <div className="container" style={{ padding: '48px 24px' }}>
-
         {/* OVERVIEW */}
         {tab === 'Обзор' && (
           <div className="fade-in">
             <div className="grid-4" style={{ marginBottom: 40 }}>
               {[
-                { icon: '🏠', label: 'Ресторанов', value: restaurants.length, sub: 'активных' },
-                { icon: '📋', label: 'Бронирований', value: bookings.length, sub: 'всего' },
-                { icon: '✅', label: 'Подтверждено', value: confirmedCount, sub: 'броней' },
-                { icon: '👥', label: 'Пользователей', value: users.length, sub: 'зарегистрировано' },
-                { icon: '⏳', label: 'Ожидают', value: pendingCount, sub: 'обработки' },
-                { icon: '💰', label: 'Выручка', value: (totalRevenue / 1000).toFixed(0) + 'K', sub: 'сом' },
+                { icon: 'home', label: 'Ресторанов', value: restaurants.length, sub: 'активных' },
+                { icon: 'clipboard', label: 'Бронирований', value: bookings.length, sub: 'всего' },
+                { icon: 'check-circle', label: 'Подтверждено', value: confirmedCount, sub: 'броней' },
+                { icon: 'users', label: 'Пользователей', value: users.length, sub: 'зарегистрировано' },
+                { icon: 'clock', label: 'Ожидают', value: pendingCount, sub: 'обработки' },
+                { icon: 'wallet', label: 'Выручка', value: (totalRevenue / 1000).toFixed(0) + 'K', sub: 'сом' },
               ].map(s => (
-                <div key={s.label} style={{ background: 'white', borderRadius: 'var(--radius-md)', padding: '28px 24px', boxShadow: 'var(--shadow)' }}>
-                  <span style={{ fontSize: 28, display: 'block', marginBottom: 12 }}>{s.icon}</span>
-                  <p style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', fontWeight: 400 }}>{s.value}</p>
-                  <p style={{ fontSize: 12, color: 'var(--gray)', marginTop: 4 }}>{s.label} · {s.sub}</p>
+                <div key={s.label} className="stat-card">
+                  <div className="stat-card-icon"><Icon name={s.icon} size={24} /></div>
+                  <p className="stat-card-value">{s.value}</p>
+                  <p className="stat-card-label">{s.label} · {s.sub}</p>
                 </div>
               ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 40 }}>
-              <div style={{ background: 'white', borderRadius: 'var(--radius-md)', padding: '28px', boxShadow: 'var(--shadow)' }}>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 400, marginBottom: 24 }}>Брони по месяцам</h3>
+            <div className="admin-charts-grid" style={{ marginBottom: 40 }}>
+              <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', padding: '28px', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 400, marginBottom: 24, color: 'var(--text)' }}>Брони по месяцам</h3>
                 <ResponsiveContainer width="100%" height={200}>
                   <LineChart data={chartData}>
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                     <YAxis hide />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="брони" stroke="#C9A84C" strokeWidth={2} dot={false} />
+                    <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)' }} />
+                    <Line type="monotone" dataKey="брони" stroke="#C9A84C" strokeWidth={3} dot={{ fill: '#C9A84C', strokeWidth: 2 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <div style={{ background: 'white', borderRadius: 'var(--radius-md)', padding: '28px', boxShadow: 'var(--shadow)' }}>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 400, marginBottom: 24 }}>Выручка (тыс. сом)</h3>
+              <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', padding: '28px', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 400, marginBottom: 24, color: 'var(--text)' }}>Выручка (тыс. сом)</h3>
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={chartData}>
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                     <YAxis hide />
-                    <Tooltip formatter={v => [(v/1000).toFixed(0) + 'K сом']} />
-                    <Bar dataKey="выручка" fill="#C9A84C" radius={[3, 3, 0, 0]} />
+                    <Tooltip 
+                      formatter={v => [(v/1000).toFixed(0) + 'K сом']} 
+                      contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--text)' }} 
+                    />
+                    <Bar dataKey="выручка" fill="#C9A84C" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div style={{ background: 'white', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)' }}>
-              <div style={{ padding: '20px 28px', borderBottom: '1px solid var(--gray-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 400 }}>Последние бронирования</h3>
-                <button onClick={() => setTab('Бронирования')} style={{ fontSize: 12, color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer' }}>Все →</button>
+            <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
+              <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 400, color: 'var(--text)' }}>Последние бронирования</h3>
+                <button onClick={() => setTab('Бронирования')} style={{ fontSize: 12, color: 'var(--gold)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)' }}>Все →</button>
               </div>
               <div className="table-wrapper">
                 <table>
@@ -143,10 +150,10 @@ export default function AdminPanel() {
                     {bookings.slice(0, 6).map(b => (
                       <tr key={b.id}>
                         <td style={{ fontWeight: 400 }}>{b.guestName}</td>
-                        <td style={{ color: 'var(--gray)', fontSize: 13 }}>{b.restaurantName}</td>
-                        <td style={{ color: 'var(--gray)', fontSize: 13 }}>{b.date} {b.time}</td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{b.restaurantName}</td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{b.date} {b.time}</td>
                         <td><span className={`badge ${STATUS_BADGE[b.status]}`}>{STATUS_LABELS[b.status]}</span></td>
-                        <td style={{ fontFamily: 'var(--font-display)', fontSize: '1rem', color: 'var(--gold)' }}>{b.totalAmount?.toLocaleString()} сом</td>
+                        <td style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', color: 'var(--gold)' }}>{b.totalAmount?.toLocaleString()} сом</td>
                       </tr>
                     ))}
                   </tbody>
@@ -159,10 +166,10 @@ export default function AdminPanel() {
         {/* RESTAURANTS */}
         {tab === 'Рестораны' && (
           <div className="fade-in">
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 20 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 24 }}>
               <Link to="/restaurants/create" className="btn btn-gold" style={{ fontSize: 12 }}>+ Добавить ресторан</Link>
             </div>
-            <div style={{ background: 'white', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
               <div className="table-wrapper">
                 <table>
                   <thead>
@@ -175,23 +182,23 @@ export default function AdminPanel() {
                       <tr key={r.id}>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                            <img src={r.image} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: 'cover' }} />
-                            <span style={{ fontWeight: 500 }}>{r.name}</span>
+                            <img src={r.image} alt="" style={{ width: 48, height: 48, borderRadius: 'var(--radius)', objectFit: 'cover' }} />
+                            <span style={{ fontWeight: 500, fontSize: 14 }}>{r.name}</span>
                           </div>
                         </td>
-                        <td style={{ color: 'var(--gray)', fontSize: 13 }}>{r.cuisine}</td>
-                        <td style={{ color: 'var(--gray)', fontSize: 12, maxWidth: 160 }}>{r.address}</td>
-                        <td style={{ fontFamily: 'var(--font-display)', color: 'var(--gold)' }}>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 13 }}>{r.cuisine}</td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 12, maxWidth: 160 }}>{r.address}</td>
+                        <td style={{ fontFamily: 'var(--font-display)', color: 'var(--gold)', fontSize: '1.2rem' }}>
                           {r.menu && r.menu.length
                             ? Math.min(...r.menu.map(m => m.price || r.pricePerDish)).toLocaleString()
                             : r.pricePerDish?.toLocaleString()} сом
                         </td>
-                        <td>⭐ {r.rating}</td>
-                        <td style={{ color: 'var(--gray)' }}>{r.bookings || bookings.filter(b => b.restaurantId === r.id).length}</td>
+                        <td><div style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="star" size={14} style={{ color: 'var(--gold)' }} /> {r.rating}</div></td>
+                        <td style={{ color: 'var(--text-muted)' }}>{r.bookings || bookings.filter(b => b.restaurantId === r.id).length}</td>
                         <td>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <Link to={`/restaurants/${r.id}/edit`} className="btn btn-ghost" style={{ fontSize: 11, padding: '5px 12px' }}>Ред.</Link>
-                            <button onClick={() => setDeleteRestId(r.id)} className="btn btn-danger" style={{ fontSize: 11, padding: '5px 12px' }}>Удал.</button>
+                            <Link to={`/restaurants/${r.id}/edit`} className="btn btn-ghost" style={{ fontSize: 11, padding: '6px 12px' }}>Ред.</Link>
+                            <button onClick={() => setDeleteRestId(r.id)} className="btn btn-danger" style={{ fontSize: 11, padding: '6px 12px' }}>Удал.</button>
                           </div>
                         </td>
                       </tr>
@@ -206,60 +213,78 @@ export default function AdminPanel() {
         {/* BOOKINGS */}
         {tab === 'Бронирования' && (
           <div className="fade-in">
-            <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-              <input className="input-field" placeholder="🔍 Поиск по гостю или ресторану..."
-                value={bookSearch} onChange={e => setBookSearch(e.target.value)}
-                style={{ flex: 1, minWidth: 220, fontSize: 13 }} />
-              <select className="input-field" value={bookStatus} onChange={e => setBookStatus(e.target.value)}
-                style={{ width: 'auto', minWidth: 160, fontSize: 13, cursor: 'pointer' }}>
-                <option value="all">Все статусы</option>
-                <option value="pending">Ожидает</option>
-                <option value="confirmed">Подтверждено</option>
-                <option value="completed">Завершено</option>
-                <option value="cancelled">Отменено</option>
-              </select>
+            <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
+                <input className="input-field" placeholder="Поиск по гостю или ресторану..."
+                  value={bookSearch} onChange={e => setBookSearch(e.target.value)}
+                  style={{ fontSize: 13, paddingLeft: 36 }} />
+                <Icon name="search" size={16} style={{ position: 'absolute', left: 12, top: 13, color: 'var(--gray)', pointerEvents: 'none' }} />
+              </div>
+              <div style={{ minWidth: 180 }}>
+                <Select
+                  value={bookStatus} onChange={setBookStatus}
+                  options={[
+                    { value: 'all', label: 'Все статусы' },
+                    { value: 'pending', label: 'Ожидает' },
+                    { value: 'confirmed', label: 'Подтверждено' },
+                    { value: 'completed', label: 'Завершено' },
+                    { value: 'cancelled', label: 'Отменено' }
+                  ]}
+                />
+              </div>
               <Link to="/bookings/create" className="btn btn-gold" style={{ fontSize: 12 }}>+ Новая бронь</Link>
             </div>
-            <div style={{ background: 'white', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
               {filteredBookings.length === 0
-                ? <EmptyState icon="📋" title="Бронирований не найдено" />
-                : <div className="table-wrapper">
-                    <table>
-                      <thead>
-                        <tr><th>Гость</th><th>Ресторан</th><th>Дата / Время</th><th>Гостей</th><th>Статус</th><th>Сумма</th><th>Действия</th></tr>
-                      </thead>
-                      <tbody>
-                        {filteredBookings.map(b => (
-                          <tr key={b.id}>
-                            <td>
-                              <p style={{ fontWeight: 500, marginBottom: 2 }}>{b.guestName}</p>
-                              <p style={{ fontSize: 12, color: 'var(--gray)' }}>{b.phone}</p>
-                            </td>
-                            <td style={{ fontSize: 13 }}>{b.restaurantName}</td>
-                            <td style={{ fontSize: 13, color: 'var(--gray)' }}>{b.date}<br />{b.time}</td>
-                            <td style={{ textAlign: 'center' }}>{b.guests}</td>
-                            <td>
-                              <select value={b.status}
-                                onChange={e => handleStatusChange(b.id, e.target.value)}
-                                style={{ border: 'none', background: 'transparent', fontSize: 12, cursor: 'pointer', color: 'inherit', fontFamily: 'var(--font-body)' }}>
-                                <option value="pending">Ожидает</option>
-                                <option value="confirmed">Подтверждено</option>
-                                <option value="completed">Завершено</option>
-                                <option value="cancelled">Отменено</option>
-                              </select>
-                            </td>
-                            <td style={{ fontFamily: 'var(--font-display)', color: 'var(--gold)' }}>{b.totalAmount?.toLocaleString()} сом</td>
-                            <td>
-                              <div style={{ display: 'flex', gap: 6 }}>
-                                <Link to={`/bookings/${b.id}/edit`} className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }}>Ред.</Link>
-                                <button onClick={() => setDeleteBookId(b.id)} className="btn btn-danger" style={{ fontSize: 11, padding: '4px 10px' }}>Уд.</button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                ? <EmptyState icon="clipboard" title="Бронирований не найдено" />
+                : <>
+                    <div className="table-wrapper">
+                      <table>
+                        <thead>
+                          <tr><th>Гость</th><th>Ресторан</th><th>Дата / Время</th><th>Гостей</th><th>Статус</th><th>Сумма</th><th>Действия</th></tr>
+                        </thead>
+                        <tbody>
+                          {paginatedBookings.map(b => (
+                            <tr key={b.id}>
+                              <td>
+                                <p style={{ fontWeight: 500, marginBottom: 4, fontSize: 14 }}>{b.guestName}</p>
+                                <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{b.phone}</p>
+                              </td>
+                              <td style={{ fontSize: 13.5 }}>{b.restaurantName}</td>
+                              <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{b.date}<br />{b.time}</td>
+                              <td style={{ textAlign: 'center' }}>{b.guests}</td>
+                              <td style={{ minWidth: 160 }}>
+                                <Select
+                                  value={b.status}
+                                  onChange={v => handleStatusChange(b.id, v)}
+                                  options={[
+                                    { value: 'pending', label: 'Ожидает' },
+                                    { value: 'confirmed', label: 'Подтверждено' },
+                                    { value: 'completed', label: 'Завершено' },
+                                    { value: 'cancelled', label: 'Отменено' }
+                                  ]}
+                                />
+                              </td>
+                              <td style={{ fontFamily: 'var(--font-display)', color: 'var(--gold)', fontSize: '1.2rem' }}>{b.totalAmount?.toLocaleString()} сом</td>
+                              <td>
+                                <div style={{ display: 'flex', gap: 6 }}>
+                                  <Link to={`/bookings/${b.id}/edit`} className="btn btn-ghost" style={{ fontSize: 11, padding: '6px 12px' }}>Ред.</Link>
+                                  <button onClick={() => setDeleteBookId(b.id)} className="btn btn-danger" style={{ fontSize: 11, padding: '6px 12px' }}>Уд.</button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {bookTotalPages > 1 && (
+                      <div className="pagination">
+                        <button onClick={bookPrevPage} disabled={!bookHasPrev} className="pagination-btn"><Icon name="arrow-left" size={16} /></button>
+                        <span className="pagination-info">{bookPage} / {bookTotalPages}</span>
+                        <button onClick={bookNextPage} disabled={!bookHasNext} className="pagination-btn"><Icon name="arrow-right" size={16} /></button>
+                      </div>
+                    )}
+                  </>
               }
             </div>
           </div>
@@ -268,38 +293,44 @@ export default function AdminPanel() {
         {/* USERS */}
         {tab === 'Пользователи' && (
           <div className="fade-in">
-            <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-              <input className="input-field" placeholder="🔍 Поиск по имени или email..."
-                value={userSearch} onChange={e => setUserSearch(e.target.value)}
-                style={{ flex: 1, minWidth: 220, fontSize: 13 }} />
-              <select className="input-field" value={userRole} onChange={e => setUserRole(e.target.value)}
-                style={{ width: 'auto', minWidth: 180, fontSize: 13, cursor: 'pointer' }}>
-                <option value="all">Все роли</option>
-                <option value="admin">Администраторы</option>
-                <option value="user">Пользователи</option>
-              </select>
+            <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ flex: 1, minWidth: 220, position: 'relative' }}>
+                <input className="input-field" placeholder="Поиск по имени или email..."
+                  value={userSearch} onChange={e => setUserSearch(e.target.value)}
+                  style={{ fontSize: 13, paddingLeft: 36 }} />
+                <Icon name="search" size={16} style={{ position: 'absolute', left: 12, top: 13, color: 'var(--gray)', pointerEvents: 'none' }} />
+              </div>
+              <div style={{ minWidth: 180 }}>
+                <Select
+                  value={userRole} onChange={setUserRole}
+                  options={[
+                    { value: 'all', label: 'Все роли' },
+                    { value: 'admin', label: 'Администраторы' },
+                    { value: 'user', label: 'Пользователи' }
+                  ]}
+                />
+              </div>
             </div>
 
-            {/* Summary cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+            <div className="admin-stats-grid" style={{ marginBottom: 24 }}>
               {[
-                { label: 'Всего', value: users.length, icon: '👥' },
-                { label: 'Администраторов', value: users.filter(u => u.role === 'admin').length, icon: '🛡️' },
-                { label: 'Пользователей', value: users.filter(u => u.role === 'user').length, icon: '👤' },
+                { label: 'Всего', value: users.length, icon: 'users' },
+                { label: 'Администраторов', value: users.filter(u => u.role === 'admin').length, icon: 'shield' },
+                { label: 'Пользователей', value: users.filter(u => u.role === 'user').length, icon: 'user' },
               ].map(s => (
-                <div key={s.label} style={{ background: 'white', borderRadius: 'var(--radius-md)', padding: '20px 24px', boxShadow: 'var(--shadow)', display: 'flex', alignItems: 'center', gap: 16 }}>
-                  <span style={{ fontSize: 28 }}>{s.icon}</span>
+                <div key={s.label} className="stat-card" style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+                  <div className="stat-card-icon" style={{ marginBottom: 0, width: 56, height: 56 }}><Icon name={s.icon} size={28} /></div>
                   <div>
-                    <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem' }}>{s.value}</p>
-                    <p style={{ fontSize: 12, color: 'var(--gray)' }}>{s.label}</p>
+                    <p className="stat-card-value">{s.value}</p>
+                    <p className="stat-card-label">{s.label}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div style={{ background: 'white', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)' }}>
+            <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow)', border: '1px solid var(--border)' }}>
               {filteredUsers.length === 0
-                ? <EmptyState icon="👥" title="Пользователи не найдены" />
+                ? <EmptyState icon="users" title="Пользователи не найдены" />
                 : <div className="table-wrapper">
                     <table>
                       <thead>
@@ -311,38 +342,33 @@ export default function AdminPanel() {
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                                 <div style={{
-                                  width: 36, height: 36, borderRadius: '50%',
-                                  background: u.role === 'admin' ? 'var(--gold)' : 'var(--cream)',
-                                  color: u.role === 'admin' ? 'var(--black)' : 'var(--gray)',
+                                  width: 40, height: 40, borderRadius: '50%',
+                                  background: u.role === 'admin' ? 'var(--gold)' : 'var(--bg)',
+                                  color: u.role === 'admin' ? '#fff' : 'var(--text-muted)',
+                                  border: `1px solid ${u.role === 'admin' ? 'var(--gold)' : 'var(--border)'}`,
                                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                  fontFamily: 'var(--font-display)', fontSize: '1rem', flexShrink: 0,
+                                  fontFamily: 'var(--font-display)', fontSize: '1.2rem', flexShrink: 0,
                                 }}>
                                   {u.avatar || u.name[0].toUpperCase()}
                                 </div>
                                 <span style={{ fontWeight: 500 }}>{u.name}</span>
                               </div>
                             </td>
-                            <td style={{ fontSize: 13, color: 'var(--gray)' }}>{u.email}</td>
-                            <td style={{ fontSize: 13, color: 'var(--gray)' }}>{u.phone || '—'}</td>
-                            <td style={{ fontSize: 13, color: 'var(--gray)' }}>{u.joined || '—'}</td>
-                            <td>
-                              <select value={u.role}
-                                onChange={e => handleRoleChange(u.id, e.target.value)}
-                                style={{
-                                  border: '1px solid var(--gray-light)', background: 'var(--cream)',
-                                  borderRadius: 'var(--radius)', padding: '4px 10px',
-                                  fontSize: 12, cursor: 'pointer', fontFamily: 'var(--font-body)',
-                                  color: u.role === 'admin' ? 'var(--gold)' : 'var(--text)',
-                                }}>
-                                <option value="user">Пользователь</option>
-                                <option value="admin">Администратор</option>
-                              </select>
+                            <td style={{ fontSize: 13.5, color: 'var(--text-muted)' }}>{u.email}</td>
+                            <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{u.phone || '—'}</td>
+                            <td style={{ fontSize: 13, color: 'var(--text-muted)' }}>{u.joined || '—'}</td>
+                            <td style={{ minWidth: 160 }}>
+                              <Select
+                                value={u.role}
+                                onChange={v => handleRoleChange(u.id, v)}
+                                options={[{ value: 'user', label: 'Пользователь' }, { value: 'admin', label: 'Администратор' }]}
+                              />
                             </td>
                             <td>
                               <button
                                 onClick={() => setDeleteUserId(u.id)}
                                 className="btn btn-danger"
-                                style={{ fontSize: 11, padding: '4px 10px' }}
+                                style={{ fontSize: 11, padding: '6px 12px' }}
                                 disabled={u.email === 'admin@aizarest.kg'}
                                 title={u.email === 'admin@aizarest.kg' ? 'Нельзя удалить основного администратора' : ''}
                               >
@@ -384,13 +410,6 @@ export default function AdminPanel() {
           onCancel={() => setDeleteUserId(null)}
         />
       )}
-
-      <style>{`
-        @media(max-width:768px){
-          div[style*="gridTemplateColumns: '1fr 1fr'"]{grid-template-columns:1fr!important;}
-          div[style*="repeat(3, 1fr)"]{grid-template-columns:1fr!important;}
-        }
-      `}</style>
     </div>
   );
 }

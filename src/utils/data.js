@@ -177,12 +177,14 @@ export const generateBookings = () => {
   for (let i = 1; i <= 24; i++) {
     const rest = RESTAURANTS[Math.floor(Math.random() * RESTAURANTS.length)];
     const guests = Math.floor(Math.random() * 6) + 1;
-    const date = new Date(2025, Math.floor(Math.random() * 6) + 3, Math.floor(Math.random() * 28) + 1);
+    const date = new Date(2026, Math.floor(Math.random() * 6) + 3, Math.floor(Math.random() * 28) + 1);
+    const userId = i <= 8 ? 2 : Math.floor(Math.random() * 3) + 2;
     bookings.push({
       id: i,
       restaurantId: rest.id,
       restaurantName: rest.name,
       guestName: names[Math.floor(Math.random() * names.length)],
+      userId,
       guests,
       date: date.toISOString().split('T')[0],
       time: `${11 + Math.floor(Math.random() * 10)}:${Math.random() > 0.5 ? '00' : '30'}`,

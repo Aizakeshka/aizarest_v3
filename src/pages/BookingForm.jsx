@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
+import Select from '../components/ui/Select';
+import TimePicker from '../components/ui/TimePicker';
+import NumberStepper from '../components/ui/NumberStepper';
 
 export default function BookingForm() {
   const { id } = useParams();
@@ -10,19 +13,20 @@ export default function BookingForm() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
 
+  const existingBooking = isEdit ? bookings.find(b => b.id === Number(id)) : null;
+
   const [form, setForm] = useState({
-    restaurantId: '', guestName: user?.name || '', phone: user?.phone || '',
-    date: '', time: '', guests: 2, comment: '', status: 'pending',
+    restaurantId: existingBooking ? String(existingBooking.restaurantId) : '',
+    guestName: existingBooking?.guestName || user?.name || '',
+    phone: existingBooking?.phone || user?.phone || '',
+    date: existingBooking?.date || '',
+    time: existingBooking?.time || '',
+    guests: existingBooking?.guests || 2,
+    comment: existingBooking?.comment || '',
+    status: existingBooking?.status || 'pending',
   });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (isEdit && bookings?.length) {
-      const b = bookings.find(b => b.id === Number(id));
-      if (b) setForm({ ...b, restaurantId: String(b.restaurantId) });
-    }
-  }, [id, bookings]);
 
   const selectedRest = restaurants?.find(r => r.id === Number(form.restaurantId));
   const today = new Date().toISOString().split('T')[0];
@@ -36,7 +40,6 @@ export default function BookingForm() {
     if (!form.phone?.trim()) e.phone = 'Введите телефон';
     if (!form.date) e.date = 'Выберите дату';
     if (!form.time) e.time = 'Выберите время';
-    if (!form.guests || form.guests < 1) e.guests = 'Минимум 1 гость';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -52,6 +55,7 @@ export default function BookingForm() {
       restaurantName: selectedRest?.name || '',
       guests: Number(form.guests),
       totalAmount: Number(form.guests) * (selectedRest?.pricePerDish || 350) * 3,
+      userId: user?.id,
     };
     if (isEdit) {
       updateBooking(Number(id), payload);
@@ -61,18 +65,19 @@ export default function BookingForm() {
       showToast('Бронирование создано!');
     }
     setLoading(false);
-    // Admins go back to admin panel, regular users go to dashboard
     navigate(isAdmin ? '/admin' : '/dashboard');
   };
 
+  const restaurantOptions = restaurants.map(r => ({ value: String(r.id), label: `${r.name} — ${r.address}` }));
+
   return (
-    <div style={{ minHeight: '80vh', background: 'var(--cream)' }}>
-      <div style={{ background: 'var(--black)', padding: '60px 0' }}>
+    <div style={{ minHeight: '80vh', background: 'var(--bg)' }}>
+      <div className="page-header" style={{ paddingBottom: 48 }}>
         <div className="container">
-          <p style={{ fontSize: 12, letterSpacing: 2, color: 'var(--gold)', textTransform: 'uppercase', marginBottom: 12 }}>
+          <p className="page-header-label">
             {isEdit ? 'Редактирование' : 'Новое бронирование'}
           </p>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2rem, 4vw, 3rem)', fontWeight: 300, color: 'white' }}>
+          <h1 className="page-header-title">
             {isEdit ? 'Редактировать бронь' : 'Создать бронирование'}
           </h1>
         </div>
@@ -80,22 +85,24 @@ export default function BookingForm() {
 
       <div className="container" style={{ padding: '48px 24px', maxWidth: 720 }}>
         <form onSubmit={handleSubmit}>
-          <div style={{ background: 'white', borderRadius: 'var(--radius-md)', padding: '40px', boxShadow: 'var(--shadow)', marginBottom: 24 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <div style={{ background: 'var(--surface)', borderRadius: 'var(--radius-md)', padding: '40px', boxShadow: 'var(--shadow)', marginBottom: 24, border: '1px solid var(--border)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
               <div className="input-group">
                 <label className="input-label">Ресторан *</label>
-                <select className={`input-field ${errors.restaurantId ? 'error' : ''}`}
-                  value={form.restaurantId} onChange={e => set('restaurantId', e.target.value)}>
-                  <option value="">Выберите ресторан</option>
-                  {restaurants.map(r => <option key={r.id} value={r.id}>{r.name} — {r.address}</option>)}
-                </select>
+                <Select
+                  options={restaurantOptions}
+                  value={form.restaurantId}
+                  onChange={v => set('restaurantId', v)}
+                  placeholder="Выберите ресторан"
+                  className={errors.restaurantId ? 'error' : ''}
+                />
                 {errors.restaurantId && <p className="input-error">{errors.restaurantId}</p>}
               </div>
 
               {selectedRest && (
-                <div style={{ background: 'var(--cream)', padding: '12px 16px', borderRadius: 'var(--radius)', fontSize: 13, color: 'var(--gray)' }}>
-                  💰 Цена за блюдо: <strong style={{ color: 'var(--gold)' }}>{selectedRest.pricePerDish.toLocaleString()} сом</strong> · Вместимость: до {selectedRest.capacity} гостей
+                <div style={{ background: 'var(--bg)', padding: '16px', borderRadius: 'var(--radius)', fontSize: 13, color: 'var(--text-muted)' }}>
+                  Средняя цена за блюдо: <strong style={{ color: 'var(--gold)', fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 400 }}>{selectedRest.pricePerDish.toLocaleString()} сом</strong> · Вместимость: до {selectedRest.capacity} гостей
                 </div>
               )}
 
@@ -123,11 +130,7 @@ export default function BookingForm() {
                 </div>
                 <div className="input-group">
                   <label className="input-label">Время *</label>
-                  <select className={`input-field ${errors.time ? 'error' : ''}`}
-                    value={form.time} onChange={e => set('time', e.target.value)}>
-                    <option value="">Выберите время</option>
-                    {['11:00','12:00','13:00','14:00','15:00','17:00','18:00','19:00','20:00','21:00'].map(t => <option key={t}>{t}</option>)}
-                  </select>
+                  <TimePicker value={form.time} onChange={v => set('time', v)} error={errors.time} />
                   {errors.time && <p className="input-error">{errors.time}</p>}
                 </div>
               </div>
@@ -135,20 +138,27 @@ export default function BookingForm() {
               <div className="grid-2">
                 <div className="input-group">
                   <label className="input-label">Количество гостей *</label>
-                  <input type="number" className={`input-field ${errors.guests ? 'error' : ''}`}
-                    min={1} max={selectedRest?.capacity || 100}
-                    value={form.guests} onChange={e => set('guests', e.target.value)} />
+                  <NumberStepper
+                    value={form.guests}
+                    onChange={v => set('guests', v)}
+                    min={1}
+                    max={selectedRest?.capacity || 100}
+                  />
                   {errors.guests && <p className="input-error">{errors.guests}</p>}
                 </div>
                 {isEdit && (
                   <div className="input-group">
                     <label className="input-label">Статус</label>
-                    <select className="input-field" value={form.status} onChange={e => set('status', e.target.value)}>
-                      <option value="pending">Ожидает</option>
-                      <option value="confirmed">Подтверждено</option>
-                      <option value="completed">Завершено</option>
-                      <option value="cancelled">Отменено</option>
-                    </select>
+                    <Select
+                      value={form.status}
+                      onChange={v => set('status', v)}
+                      options={[
+                        { value: 'pending', label: 'Ожидает' },
+                        { value: 'confirmed', label: 'Подтверждено' },
+                        { value: 'completed', label: 'Завершено' },
+                        { value: 'cancelled', label: 'Отменено' }
+                      ]}
+                    />
                   </div>
                 )}
               </div>
@@ -162,12 +172,12 @@ export default function BookingForm() {
               </div>
 
               {selectedRest && form.guests > 0 && (
-                <div style={{ background: 'var(--cream)', padding: '20px', borderRadius: 'var(--radius)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ background: 'var(--bg)', padding: '24px', borderRadius: 'var(--radius-md)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid var(--border)' }}>
                   <div>
-                    <p style={{ fontSize: 12, color: 'var(--gray)', marginBottom: 4 }}>Ориентировочная сумма</p>
-                    <p style={{ fontSize: 12, color: 'var(--gray)' }}>{form.guests} гостей × {selectedRest.pricePerDish.toLocaleString()} сом × ~3 блюда</p>
+                    <p style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500, marginBottom: 4 }}>Ориентировочная сумма</p>
+                    <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{form.guests} гостей × {selectedRest.pricePerDish.toLocaleString()} сом × ~3 блюда</p>
                   </div>
-                  <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', color: 'var(--gold)' }}>
+                  <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', color: 'var(--gold)' }}>
                     {(Number(form.guests) * selectedRest.pricePerDish * 3).toLocaleString()} сом
                   </p>
                 </div>
@@ -178,7 +188,7 @@ export default function BookingForm() {
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn-ghost" onClick={() => navigate(-1)}>Отмена</button>
             <button type="submit" className="btn btn-gold" disabled={loading}>
-              {loading ? 'Сохранение...' : isEdit ? 'Сохранить' : 'Создать бронирование'}
+              {loading ? <><span className="btn-spinner" /> Сохранение...</> : isEdit ? 'Сохранить' : 'Создать бронирование'}
             </button>
           </div>
         </form>
